@@ -22,18 +22,18 @@ function formatINR(value) {
   return (value < 0 ? "-" : "") + "₹" + groups.join(",") + "," + last3;
 }
 
-// ─── Persistent Storage helpers ──────────────────────────────
-async function loadStorage(key, fallback) {
+// ─── Persistent Storage helpers (localStorage) ──────────────
+function loadStorage(key, fallback) {
   try {
-    const result = await window.storage.get(key);
-    return result ? JSON.parse(result.value) : fallback;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
   } catch {
     return fallback;
   }
 }
-async function saveStorage(key, data) {
+function saveStorage(key, data) {
   try {
-    await window.storage.set(key, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(data));
   } catch (e) {
     console.error("Storage save failed:", e);
   }
@@ -75,15 +75,13 @@ export default function SavingsGoalAI() {
 
   // Load persisted data on mount
   useEffect(() => {
-    (async () => {
-      const savedData = await loadStorage("savings-app-data", null);
-      if (savedData) {
-        if (savedData.entries) setEntries(savedData.entries);
-        if (savedData.goal) setGoal(savedData.goal);
-      }
-      setLoaded(true);
-      setTimeout(() => setAnimProgress(1), 100);
-    })();
+    const savedData = loadStorage("savings-app-data", null);
+    if (savedData) {
+      if (savedData.entries) setEntries(savedData.entries);
+      if (savedData.goal) setGoal(savedData.goal);
+    }
+    setLoaded(true);
+    setTimeout(() => setAnimProgress(1), 100);
   }, []);
 
   // Persist entries + goal whenever they change
@@ -396,11 +394,9 @@ function ChatPanel({ onClose }) {
 
   // Load persisted chat history on mount
   useEffect(() => {
-    (async () => {
-      const saved = await loadStorage("savings-chat-history", []);
-      if (saved.length) setMessages(saved);
-      setChatLoaded(true);
-    })();
+    const saved = loadStorage("savings-chat-history", []);
+    if (saved.length) setMessages(saved);
+    setChatLoaded(true);
   }, []);
 
   // Persist chat history on every change
